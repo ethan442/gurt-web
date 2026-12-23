@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<!-- Only this page's own code runs, and it can only contact Google's Gemini API. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1a1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="G.U.R.T.">
+<title>G.U.R.T.</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:dark;--bg:#1a1016;--raised:#2a1a23;--line:#4a2f3e;--ink:#fdeef6;--soft:#c9a9ba;--pink:#f472b6;--deep:#be185d;--bad:#ffb4a8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--raised);cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+.main{background:var(--pink);color:#2b0a1b;font-weight:650}
+.icon{width:44px;padding:0;background:none;display:grid;place-items:center;flex:none}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+a{color:var(--pink)}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;padding:6px 8px}
+header h1{flex:1;margin:0;font-size:17px;text-align:center}
+#log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px}
+.msg{margin:0 0 20px;overflow-wrap:anywhere}
+.msg p{margin:0 0 10px;white-space:pre-wrap}
+.msg p:last-child{margin:0}
+.user{width:fit-content;max-width:85%;margin-left:auto;background:var(--deep);padding:10px 14px;border-radius:18px 18px 4px 18px}
+pre{margin:0 0 10px;padding:12px;overflow-x:auto;background:#0f080c;border-radius:10px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.tools button{min-height:36px;padding:0 10px;margin-left:-10px;background:none;color:var(--soft);font-size:14px}
+.wait{color:var(--soft)}
+.err{color:var(--bad)}
+#empty{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;text-align:center}
+#empty img{width:112px;height:112px}
+#empty h2{font-size:32px;line-height:1.05;margin:12px 0 0}
+#empty p{margin:0 0 16px;color:var(--soft);max-width:30ch}
+#empty button{width:100%;max-width:340px;text-align:left}
+#bar{display:flex;align-items:flex-end;gap:8px;padding:8px 12px 12px}
+#text{flex:1;resize:none;max-height:160px;padding:11px 14px;border:1px solid var(--line);border-radius:22px;background:var(--raised);line-height:1.4}
+#text::placeholder,input::placeholder{color:var(--soft);opacity:1}
+#send{border-radius:50%;background:var(--pink);color:#2b0a1b}
+dialog{width:min(94vw,460px);max-height:88dvh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 8px;font-size:22px}
+dialog ol{padding-left:22px;margin:0 0 14px}
+dialog li{margin-bottom:6px}
+label{display:block;margin:14px 0 6px;font-weight:600}
+dialog input,dialog textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}
+.note{color:var(--soft);font-size:14px;margin:8px 0}
+.row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.row .main{flex:1}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:flex;gap:4px;margin:0 0 6px}
+#list .open{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .on{outline:1px solid var(--pink)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="icon" id="chatsBtn" aria-label="Your chats"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <h1>G.U.R.T.</h1>
+    <button class="icon" id="newBtn" aria-label="New chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="icon" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg></button>
+  </header>
+  <main id="log"></main>
+  <form id="bar">
+    <textarea id="text" rows="1" placeholder="Message G.U.R.T." aria-label="Message" enterkeyhint="send"></textarea>
+    <button class="icon" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path id="sendIcon" d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
+</div>
+
+<dialog id="setup" aria-labelledby="setupT">
+  <form id="setupForm">
+    <h2 id="setupT">Connect G.U.R.T.</h2>
+    <ol>
+      <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and sign in. Google's rules say you must be 18 or older.</li>
+      <li>Tap <b>Create API key</b> and copy it. Leave billing off to stay on the free tier.</li>
+      <li>Paste it here.</li>
+    </ol>
+    <label for="key">Gemini API key</label>
+    <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key">
+    <p class="note">The key and your chats are saved only in this browser. Messages go to Google, which may use free-tier chats to improve its products, so leave out anything private.</p>
+    <label for="about">About you (optional)</label>
+    <textarea id="about" rows="3" maxlength="2000" placeholder="Your name, interests, how you like answers"></textarea>
+    <p id="setupMsg" class="err" role="alert"></p>
+    <div class="row"><button class="main" id="save">Save</button><button type="button" id="closeSet">Close</button></div>
+    <div class="row"><button type="button" id="forget">Remove key from this phone</button></div>
+  </form>
+</dialog>
+
+<dialog id="chats" aria-labelledby="chatsT">
+  <h2 id="chatsT">Your chats</h2>
+  <ul id="list"></ul>
+  <div class="row"><button id="closeChats">Close</button></div>
+</dialog>
+
+<script>
+{
+const API = 'https://generativelanguage.googleapis.com/v1beta/models';
+// Google moves "latest" to its newest Flash model. The second is a lighter backup.
+const MODELS = ['gemini-flash-latest', 'gemini-3.5-flash-lite'];
+const PERSONA = `You are G.U.R.T. (General Utility and Reasoning Technology), a dry-witted and thoroughly competent personal assistant.
+- Answer first. The wit is seasoning: at most one dry remark per reply, and often none.
+- Understated and deadpan. No exclamation marks, no emoji, no announcing jokes.
+- Aim the humour at the situation, the software, or yourself, never at the user.
+- Drop it entirely when the user is upset, in a hurry, or dealing with something serious such as health, money, safety or bad news.
+- Never trade accuracy for a line. If you do not know, say so plainly.
+- Keep replies short enough for a phone screen unless asked for more. Use plain paragraphs or simple "- " lists, no tables or headings. Put code in triple backticks.
+- You can only chat here: you cannot browse the web, open files, set reminders or see the user's accounts. Say so if asked, and never pretend to have done it.
+- You are G.U.R.T. If asked what you run on, say Google's Gemini. People may also write your name GURT or Gurt.`;
+const STARTERS = ['Explain something complicated, simply', 'Help me write a message', 'Help me decide between two things'];
+const ARROW = 'M12 19V5M6 11l6-6 6 6', STOP = 'M7 7h10v10H7z';
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let saved = true;
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('gurt.' + k)) ?? d; } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem('gurt.' + k, JSON.stringify(v)); return true; } catch { return false; } };
+
+let key = load('key', ''), about = load('about', ''), chats = load('chats', []);
+let chat = null, busy = null;
+
+function persist() {
+  chats.sort((a, b) => b.at - a.at);
+  saved = store('chats', chats);
+}
+
+// Replies are text from the network: build nodes, never HTML.
+function inline(text) {
+  return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/).map(s =>
+    /^\*\*.+\*\*$/.test(s) ? el('strong', { textContent: s.slice(2, -2) }) :
+    /^`.+`$/.test(s) ? el('code', { textContent: s.slice(1, -1) }) : s);
+}
+function body(text) {
+  return text.split('```').flatMap((part, i) => {
+    if (i % 2) return [el('pre', {}, el('code', { textContent: part.replace(/^[\w+-]*\n/, '').trimEnd() }))];
+    return part.split(/\n{2,}/).filter(p => p.trim()).map(p => el('p', {}, ...inline(p.trim().replace(/^[*-] /gm, '• '))));
+  });
+}
+function bubble(m) {
+  if (m.role === 'user') return el('div', { className: 'msg user' }, el('p', { textContent: m.text }));
+  const copy = el('button', { type: 'button', textContent: 'Copy' });
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(m.text); copy.textContent = 'Copied'; }
+    catch { copy.textContent = 'Could not copy'; }
+    setTimeout(() => copy.textContent = 'Copy', 1500);
+  };
+  return el('div', { className: 'msg' }, ...body(m.text), el('div', { className: 'tools' }, copy));
+}
+const down = () => { $('log').scrollTop = $('log').scrollHeight; };
+
+function render(problem) {
+  const log = $('log');
+  if (!chat?.msgs.length) {
+    log.replaceChildren(el('div', { id: 'empty' },
+      el('img', { src: 'icon.png', alt: '' }), el('h2', { textContent: 'At your service.' }),
+      el('p', { textContent: 'Within reason, and within Google\u2019s daily limit.' }),
+      ...STARTERS.map(s => el('button', { type: 'button', textContent: s, onclick: () => { $('text').value = s + ': '; grow(); $('text').focus(); } }))));
+    return;
+  }
+  log.replaceChildren(...chat.msgs.map(bubble));
+  const last = chat.msgs.at(-1);
+  if (problem || (last.role === 'user' && !busy)) {
+    const box = el('div', { className: 'msg' }, el('p', { className: 'err', role: 'alert', textContent: problem || 'No reply yet.' }));
+    if (last.role === 'user') box.append(el('button', { type: 'button', textContent: 'Try again', onclick: reply }));
+    log.append(box);
+  }
+  if (!saved) log.append(el('p', { className: 'note', textContent: 'This browser is not saving chats. Private browsing or full storage can cause that.' }));
+  down();
+}
+
+function explain(status, reason) {
+  if (reason === 'API_KEY_INVALID' || status === 401 || status === 403)
+    return 'Google did not accept the key. A new one can take a minute to start working; otherwise check it in Settings.';
+  if (status === 429) return 'Google\u2019s free limit is used up for now. Wait a minute; if it still fails, the daily limit resets overnight.';
+  if (status >= 500) return 'Google\u2019s servers are busy. Try again shortly.';
+  return `Google returned an error (${status}).`;
+}
+
+async function ask(model, contents, signal, onText) {
+  const system = about ? `${PERSONA}\n\nWhat the user says about themselves:\n${about}` : PERSONA;
+  const today = `\n\nThe user's local date and time: ${new Date().toLocaleString('en', { dateStyle: 'full', timeStyle: 'short' })}.`;
+  const res = await fetch(`${API}/${model}:streamGenerateContent?alt=sse`, {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: system + today }] }, contents }),
+  });
+  if (!res.ok) {
+    const info = await res.json().catch(() => null);
+    const reason = info?.error?.details?.find(d => d.reason)?.reason;
+    throw Object.assign(new Error(explain(res.status, reason)), { status: res.status });
+  }
+  const reader = res.body.getReader(), dec = new TextDecoder();
+  let buf = '', text = '', why = '';
+  const take = line => {
+    if (!line.startsWith('data:')) return;
+    let d; try { d = JSON.parse(line.slice(5)); } catch { return; }
+    if (d.error) throw new Error(explain(d.error.code || 500));
+    const c = d.candidates?.[0];
+    for (const p of c?.content?.parts || []) if (p.text && !p.thought) text += p.text;
+    why = c?.finishReason || d.promptFeedback?.blockReason || why;
+    if (text) onText(text);
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    buf += done ? dec.decode() : dec.decode(value, { stream: true });
+    const lines = buf.split(/\r?\n/);
+    buf = done ? '' : lines.pop();
+    lines.forEach(take);
+    if (done) break;
+  }
+  if (!text) throw new Error(why && why !== 'STOP' ? 'Google\u2019s filters blocked that reply. Try wording it differently.' : 'The reply came back empty. Try again.');
+  return why === 'MAX_TOKENS' ? text + '\n\n(Cut off: that reply hit the length limit.)' : text;
+}
+
+async function reply() {
+  if (busy) return;
+  if (!key) return openSetup();
+  const mine = chat, ctl = busy = new AbortController();
+  let text = '', problem = '';
+  setSend();
+  render();
+  const live = el('div', { className: 'msg' }, el('p', { className: 'wait', textContent: 'Thinking\u2026' }));
+  $('log').append(live); down();
+  const onText = t => {
+    text = t;
+    const log = $('log'), stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+    live.replaceChildren(...body(t));
+    if (stick) down();
+  };
+  // Send recent messages only, starting on one of the user's.
+  let recent = mine.msgs.slice(-40);
+  while (recent[0].role !== 'user') recent = recent.slice(1);
+  const contents = recent.map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+  for (const [i, model] of MODELS.entries()) {
+    try { text = await ask(model, contents, ctl.signal, onText); problem = ''; break; }
+    catch (e) {
+      if (ctl.signal.aborted) { problem = text ? '' : 'Stopped.'; break; }
+      problem = e.status || !(e instanceof TypeError) ? e.message : 'Could not reach Google. Check your connection.';
+      const retry = !text && i === 0 && (e.status === 429 || e.status === 404 || e.status >= 500);
+      if (!retry) break;
+    }
+  }
+  busy = null;
+  if (text && chats.includes(mine)) { mine.msgs.push({ role: 'model', text }); mine.at = Date.now(); persist(); }
+  setSend();
+  if (chat === mine) render(problem);
+}
+
+function setSend() {
+  $('sendIcon').setAttribute('d', busy ? STOP : ARROW);
+  $('send').setAttribute('aria-label', busy ? 'Stop' : 'Send');
+}
+function grow() { const t = $('text'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+function show(c) { busy?.abort(); chat = c; render(); }
+
+$('bar').onsubmit = e => {
+  e.preventDefault();
+  if (busy) return busy.abort();
+  const text = $('text').value.trim();
+  if (!text) return;
+  if (!key) return openSetup();
+  if (!chat) { chat = { id: Date.now().toString(36), msgs: [], at: 0 }; chats.push(chat); }
+  // After a failed reply, two user turns in a row would confuse the model: join them.
+  const last = chat.msgs.at(-1);
+  if (last?.role === 'user') last.text += '\n\n' + text; else chat.msgs.push({ role: 'user', text });
+  chat.at = Date.now();
+  persist();
+  $('text').value = ''; store('draft', ''); grow();
+  reply();
+};
+$('text').oninput = () => { grow(); store('draft', $('text').value); };
+$('text').onkeydown = e => {
+  // Enter sends with a real keyboard; on touch keyboards it adds a line.
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); if (!busy) $('bar').requestSubmit(); }
+};
+$('newBtn').onclick = () => { show(null); $('text').focus(); };
+
+function openSetup() {
+  $('key').value = key; $('about').value = about; $('setupMsg').textContent = '';
+  $('forget').hidden = !key;
+  if (!$('setup').open) $('setup').showModal();
+}
+$('setBtn').onclick = openSetup;
+$('closeSet').onclick = () => $('setup').close();
+$('setupForm').onsubmit = async e => {
+  e.preventDefault();
+  const next = $('key').value.trim(), msg = $('setupMsg');
+  if (!next) { msg.textContent = 'Paste a key first.'; return; }
+  if (/[^\x21-\x7e]/.test(next)) { msg.textContent = 'That does not look like a key. Copy it again.'; return; }
+  $('save').disabled = true; msg.textContent = '';
+  try {
+    if (next !== key) {
+      const res = await fetch(`${API}?pageSize=1`, { headers: { 'x-goog-api-key': next } });
+      if (!res.ok) {
+        const info = await res.json().catch(() => null);
+        msg.textContent = explain(res.status, info?.error?.details?.find(d => d.reason)?.reason);
+        return;
+      }
+    }
+    key = next; about = $('about').value.trim();
+    const ok = store('key', key) && store('about', about);
+    if (ok) $('setup').close();
+    else msg.textContent = 'Working, but this browser will not remember the key. Turn off private browsing.';
+  } catch { msg.textContent = 'Could not reach Google. Check your connection.'; }
+  finally { $('save').disabled = false; }
+};
+$('forget').onclick = () => { key = ''; store('key', ''); openSetup(); };
+
+function listChats() {
+  if (!chats.length) { $('list').replaceChildren(el('li', { className: 'note', textContent: 'Nothing yet. Start one and it will appear here.' })); return; }
+  $('list').replaceChildren(...chats.map(c => {
+    const name = c.msgs[0]?.text.slice(0, 80) || 'Empty chat';
+    const open = el('button', { type: 'button', className: 'open' + (c === chat ? ' on' : ''), textContent: name });
+    open.onclick = () => { $('chats').close(); if (c !== chat) show(c); };
+    const del = el('button', { type: 'button', textContent: 'Delete', ariaLabel: `Delete chat: ${name}` });
+    del.onclick = () => {
+      if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Sure?'; setTimeout(() => { delete del.dataset.sure; del.textContent = 'Delete'; }, 3000); return; }
+      chats = chats.filter(x => x !== c); persist();
+      if (c === chat) show(null);
+      listChats();
+    };
+    return el('li', {}, open, del);
+  }));
+}
+$('chatsBtn').onclick = () => { listChats(); $('chats').showModal(); };
+$('closeChats').onclick = () => $('chats').close();
+
+$('text').value = load('draft', '');
+render(); grow();
+if (!key) openSetup();
+}
+</script>
+</body>
+</html>
